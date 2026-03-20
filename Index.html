@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>FRIDAY AI</title>
+  <style>
+    body {
+      background: black;
+      color: #00ffff;
+      font-family: Arial;
+      text-align: center;
+    }
+    h1 {
+      font-size: 40px;
+      text-shadow: 0 0 20px cyan;
+    }
+    #status {
+      margin-top: 20px;
+      font-size: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>🤖 FRIDAY</h1>
+<p id="status">Initializing...</p>
+
+<script>
+const API_KEY = "PASTE_YOUR_KEY_HERE";
+
+// Speak
+function speak(text){
+  let speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "en-US";
+  window.speechSynthesis.speak(speech);
+}
+
+// ChatGPT brain
+async function askAI(question){
+  let response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + API_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      messages: [{role:"user", content: question}]
+    })
+  });
+
+  let data = await response.json();
+  return data.choices[0].message.content;
+}
+
+// Wake word + listening loop
+function startListening(){
+  let recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  recognition.lang = "en-US";
+  recognition.continuous = true;
+
+  recognition.onresult = async function(event){
+    let text = event.results[event.results.length - 1][0].transcript.toLowerCase();
+    document.getElementById("status").innerText = text;
+
+    // Wake word
+    if(text.includes("friday")){
+      speak("Yes sir");
+
+      let command = text.replace("friday", "").trim();
+
+      if(command.includes("time")){
+        let time = new Date().toLocaleTimeString();
+        speak("The time is " + time);
+      }
+
+      else if(command.includes("open youtube")){
+        speak("Opening YouTube");
+        window.open("https://youtube.com");
+      }
+
+      else{
+        speak("Thinking...");
+        let answer = await askAI(command);
+        speak(answer);
+      }
+    }
+  };
+
+  recognition.start();
+}
+
+// Start automatically
+window.onload = () => {
+  speak("Hello, I am Friday. Say my name to activate me.");
+  startListening();
+};
+</script>
+
+</body>
+</html>
